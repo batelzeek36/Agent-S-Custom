@@ -66,15 +66,15 @@ def main():
 
         "--ground_api_key", os.environ.get('HF_TOKEN', 'your-hf-token'),
         "--ground_model", "ui-tars-1.5-7b",
-        "--grounding_width", "1920",
-        "--grounding_height", "1080"
+        "--grounding_width", "800",
+        "--grounding_height", "600"
     ]
     
     print("\n🤖 Configuration:")
     print(f"  • Main model: GPT-4o (OpenAI)")
     print(f"  • Grounding model: UI-TARS-1.5-7B (Hugging Face Endpoint)")
     print(f"  • HF Endpoint: https://i7fxbh5u4s51587d.us-east-1.aws.endpoints.huggingface.cloud/v1")
-    print(f"  • Resolution: 1920x1080")
+    print(f"  • Resolution: 800x600 (optimized for token limits)")
     
     print(f"\n📝 Running command:")
     print(" ".join(cmd))
