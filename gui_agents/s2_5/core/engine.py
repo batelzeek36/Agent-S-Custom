@@ -1,4 +1,6 @@
 import os
+import time
+import json
 
 import backoff
 from anthropic import Anthropic
@@ -10,6 +12,46 @@ from openai import (
     OpenAI,
     RateLimitError,
 )
+
+# Global monkey patch to force token limits on ALL OpenAI calls
+_original_create = None
+
+def _patched_chat_completions_create(self, **kwargs):
+    """Monkey patch to force max_tokens cap for HuggingFace endpoints"""
+    # Check if this is a HuggingFace endpoint call
+    if hasattr(self._client, 'base_url') and 'huggingface' in str(self._client.base_url):
+        original_max_tokens = kwargs.get('max_tokens', 1024)
+        kwargs['max_tokens'] = min(original_max_tokens, 100)
+        print(f"🔧 [MONKEY-PATCH] HF endpoint detected! Capped max_tokens from {original_max_tokens} to {kwargs['max_tokens']}")
+    
+    return _original_create(self, **kwargs)
+
+# Apply the monkey patch
+if _original_create is None:
+    from openai.resources.chat.completions import Completions
+    _original_create = Completions.create
+    Completions.create = _patched_chat_completions_create
+    print("🔧 [MONKEY-PATCH] Applied global OpenAI token limit patch")
+
+def _debug_dump_hf_payload(messages, max_tokens, model="tgi", **kwargs):
+    """Debug function to see exactly what's being sent to HuggingFace"""
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": kwargs.get("temperature", 0.0),
+        **kwargs
+    }
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    print(f"🔍 [HF-PAYLOAD-{ts}] max_tokens={max_tokens}, model={model}")
+    print(f"🔍 [HF-PAYLOAD-{ts}] Full payload keys: {list(payload.keys())}")
+    try:
+        with open("/tmp/hf_last_payload.json", "w") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
+        print(f"🔍 [HF-PAYLOAD-{ts}] Saved to /tmp/hf_last_payload.json")
+    except Exception as e:
+        print(f"🔍 [HF-PAYLOAD-{ts}] Could not save payload: {e}")
+    return payload
 
 
 class LMMEngine:
@@ -364,6 +406,7 @@ class LMMEnginevLLM(LMMEngine):
 
 class LMMEngineHuggingFace(LMMEngine):
     def __init__(self, base_url=None, api_key=None, rate_limit=-1, **kwargs):
+        print("🔍 [ENGINE-INIT] Using S2_5 HuggingFace engine")
         self.base_url = base_url
         self.api_key = api_key
         self.request_interval = 0 if rate_limit == -1 else 60.0 / rate_limit
@@ -390,6 +433,9 @@ class LMMEngineHuggingFace(LMMEngine):
         # Cap max_tokens to 100 for grounding tasks to stay within limit
         # This overrides any max_new_tokens passed by Agent S
         max_tokens_capped = min(max_new_tokens or 100, 100)
+        
+        # Debug: Show exactly what we're sending to HuggingFace
+        _debug_dump_hf_payload(messages, max_tokens_capped, "tgi", temperature=temperature, **kwargs)
         
         return (
             self.llm_client.chat.completions.create(

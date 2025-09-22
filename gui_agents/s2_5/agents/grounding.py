@@ -326,10 +326,14 @@ class OSWorldACI(ACI):
         grounding_width = self.engine_params_for_grounding["grounding_width"]
         grounding_height = self.engine_params_for_grounding["grounding_height"]
 
-        return [
+        scaled_coords = [
             round(coordinates[0] * self.width / grounding_width),
             round(coordinates[1] * self.height / grounding_height),
         ]
+        
+        print(f"🔍 [COORD-SCALE] Original: {coordinates}, Grounding: {grounding_width}x{grounding_height}, Screen: {self.width}x{self.height}, Scaled: {scaled_coords}")
+        
+        return scaled_coords
 
     # Given a generated ACI function, returns a list of argument values, where descriptions are at the front of the list
     def parse_function_args(self, function: str) -> List[str]:

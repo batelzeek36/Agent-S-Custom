@@ -1,4 +1,6 @@
 import os
+import time
+import json
 
 import backoff
 import numpy as np
@@ -13,6 +15,26 @@ from openai import (
 )
 from google import genai
 from google.genai import types
+
+def _debug_dump_hf_payload(messages, max_tokens, model="tgi", **kwargs):
+    """Debug function to see exactly what's being sent to HuggingFace"""
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": kwargs.get("temperature", 0.0),
+        **kwargs
+    }
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    print(f"🔍 [HF-PAYLOAD-{ts}] max_tokens={max_tokens}, model={model}")
+    print(f"🔍 [HF-PAYLOAD-{ts}] Full payload keys: {list(payload.keys())}")
+    try:
+        with open("/tmp/hf_last_payload.json", "w") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
+        print(f"🔍 [HF-PAYLOAD-{ts}] Saved to /tmp/hf_last_payload.json")
+    except Exception as e:
+        print(f"🔍 [HF-PAYLOAD-{ts}] Could not save payload: {e}")
+    return payload
 
 
 class LMMEngine:
@@ -417,6 +439,7 @@ class LMMEnginevLLM(LMMEngine):
 
 class LMMEngineHuggingFace(LMMEngine):
     def __init__(self, base_url=None, api_key=None, rate_limit=-1, **kwargs):
+        print("🔍 [ENGINE-INIT] Using S2 HuggingFace engine")
         self.base_url = base_url
         self.api_key = api_key
         self.request_interval = 0 if rate_limit == -1 else 60.0 / rate_limit
@@ -438,11 +461,20 @@ class LMMEngineHuggingFace(LMMEngine):
             )
         if not self.llm_client:
             self.llm_client = OpenAI(base_url=base_url, api_key=api_key)
+        
+        # HF Inference Endpoints have a 10k token limit (input + output)
+        # Cap max_tokens to 100 for grounding tasks to stay within limit
+        # This overrides any max_new_tokens passed by Agent S
+        max_tokens_capped = min(max_new_tokens or 100, 100)
+        
+        # Debug: Show exactly what we're sending to HuggingFace
+        _debug_dump_hf_payload(messages, max_tokens_capped, "tgi", temperature=temperature, **kwargs)
+        
         return (
             self.llm_client.chat.completions.create(
                 model="tgi",
                 messages=messages,
-                max_tokens=max_new_tokens if max_new_tokens else 4096,
+                max_tokens=max_tokens_capped,
                 temperature=temperature,
                 **kwargs,
             )

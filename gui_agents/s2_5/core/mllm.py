@@ -2,6 +2,8 @@ import base64
 
 import numpy as np
 
+print("🔍 [IMPORT] gui_agents/s2_5/core/mllm.py is being imported!")
+
 from gui_agents.s2_5.core.engine import (
     LMMEngineAnthropic,
     LMMEngineAzureOpenAI,
@@ -28,6 +30,7 @@ class LMMAgent:
                 elif engine_type == "vllm":
                     self.engine = LMMEnginevLLM(**engine_params)
                 elif engine_type == "huggingface":
+                    print(f"🔍 [MLLM-FACTORY] Creating HuggingFace engine with params: {engine_params}")
                     self.engine = LMMEngineHuggingFace(**engine_params)
                 elif engine_type == "gemini":
                     self.engine = LMMEngineGemini(**engine_params)
@@ -280,6 +283,7 @@ class LMMAgent:
         use_thinking=False,
         **kwargs,
     ):
+        print(f"🔍 [LMMAgent.get_response] max_new_tokens={max_new_tokens}, engine_type={getattr(self.engine, '__class__', 'unknown')}")
         """Generate the next response based on previous messages"""
         if messages is None:
             messages = self.messages

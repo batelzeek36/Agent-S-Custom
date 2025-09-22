@@ -8,6 +8,10 @@ import subprocess
 import sys
 import time
 import requests
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv('.env', override=True)
 
 def check_mlx_server():
     """Check if MLX server is running"""
@@ -46,14 +50,30 @@ def main():
     print("🚀 Launching Agent S with UI-TARS HF Endpoint + OpenAI GPT-4o")
     print("=" * 60)
     
-    # Set environment variables
-    os.environ['OPENAI_API_KEY'] = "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"
-    os.environ['OPENAI_BASE_URL'] = "https://api.openai.com/v1"
+    # Verify environment variables are loaded
+    openai_key = os.getenv('OPENAI_API_KEY')
+    hf_token = os.getenv('HF_TOKEN')
+    hf_endpoint = os.getenv('HF_ENDPOINT_URL')
     
-    # Set Hugging Face token for the inference endpoint
-    os.environ['HF_TOKEN'] = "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"
+    if not openai_key:
+        print("❌ OPENAI_API_KEY not found in .env file")
+        sys.exit(1)
+    if not hf_token:
+        print("❌ HF_TOKEN not found in .env file")
+        sys.exit(1)
+    if not hf_endpoint:
+        print("❌ HF_ENDPOINT_URL not found in .env file")
+        sys.exit(1)
     
-    print("✅ Hugging Face token configured")
+    print("✅ API keys loaded from .env file")
+    print(f"🔍 Debug: OpenAI key ends with: ...{openai_key[-10:]}")
+    
+    # Set environment variables for Agent S
+    os.environ['OPENAI_API_KEY'] = openai_key
+    os.environ['HF_TOKEN'] = hf_token
+    os.environ['HF_ENDPOINT_URL'] = hf_endpoint
+    
+    print("✅ Environment variables set for Agent S")
     
     # Agent S command
     cmd = [
@@ -62,19 +82,19 @@ def main():
         "--model", "gpt-4o",
 
         "--ground_provider", "huggingface",
-        "--ground_url", "https://i7fxbh5u4s51587d.us-east-1.aws.endpoints.huggingface.cloud/v1",
+        "--ground_url", hf_endpoint,
 
-        "--ground_api_key", os.environ.get('HF_TOKEN', 'your-hf-token'),
+        "--ground_api_key", hf_token,
         "--ground_model", "ui-tars-1.5-7b",
-        "--grounding_width", "800",
-        "--grounding_height", "600"
+        "--grounding_width", "1728",
+        "--grounding_height", "1117"
     ]
     
     print("\n🤖 Configuration:")
     print(f"  • Main model: GPT-4o (OpenAI)")
     print(f"  • Grounding model: UI-TARS-1.5-7B (Hugging Face Endpoint)")
-    print(f"  • HF Endpoint: https://i7fxbh5u4s51587d.us-east-1.aws.endpoints.huggingface.cloud/v1")
-    print(f"  • Resolution: 800x600 (optimized for token limits)")
+    print(f"  • HF Endpoint: {hf_endpoint}")
+    print(f"  • Resolution: 1728x1117 (matched to screen size)")
     
     print(f"\n📝 Running command:")
     print(" ".join(cmd))
