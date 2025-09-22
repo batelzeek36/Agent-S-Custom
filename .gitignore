@@ -2,6 +2,9 @@
 keys.txt
 *.key
 *.token
+.env
+.env.local
+.env.production
 
 # Screenshots and test files
 test_screenshot.png
