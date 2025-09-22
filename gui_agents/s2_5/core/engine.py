@@ -385,14 +385,11 @@ class LMMEngineHuggingFace(LMMEngine):
             )
         if not self.llm_client:
             self.llm_client = OpenAI(base_url=base_url, api_key=api_key)
-        # For grounding tasks, we need much fewer tokens than text generation
-        # Limit to 100 tokens to stay within the 10000 token limit
-        max_tokens_limit = max_new_tokens if max_new_tokens else 100
         return (
             self.llm_client.chat.completions.create(
                 model="tgi",
                 messages=messages,
-                max_tokens=max_tokens_limit,
+                max_tokens=max_new_tokens if max_new_tokens else 4096,
                 temperature=temperature,
                 **kwargs,
             )

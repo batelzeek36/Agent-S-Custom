@@ -46,8 +46,15 @@ def main():
     print("🚀 Launching Agent S with UI-TARS HF Endpoint + OpenAI GPT-4o")
     print("=" * 60)
     
+    # Get OpenAI API key from environment variable
+    openai_key = os.environ.get('OPENAI_API_KEY')
+    if not openai_key:
+        print("❌ OPENAI_API_KEY environment variable not set!")
+        print("   Please run: export OPENAI_API_KEY='your-openai-key-here'")
+        sys.exit(1)
+    
     # Set environment variables
-    os.environ['OPENAI_API_KEY'] = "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"
+    os.environ['OPENAI_API_KEY'] = openai_key
     os.environ['OPENAI_BASE_URL'] = "https://api.openai.com/v1"
     
     # Get Hugging Face token from environment variable
@@ -71,7 +78,7 @@ def main():
         "--ground_url", "https://i7fxbh5u4s51587d.us-east-1.aws.endpoints.huggingface.cloud/v1",
 
         "--ground_api_key", hf_token,
-        "--ground_model", "tgi",
+        "--ground_model", "ui-tars-1.5-7b",
         "--grounding_width", "1920",
         "--grounding_height", "1080"
     ]
